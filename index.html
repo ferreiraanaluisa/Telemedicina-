@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>VetCare IA</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    background: #f1f3f4;
+}
+
+.tela { display: none; }
+
+header {
+    background: #2A9D8F;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+#login {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #00d7fd, #031c6e);
+}
+
+.box {
+    background: white;
+    padding: 30px;
+    border-radius: 16px;
+    text-align: center;
+    width: 260px;
+}
+
+input, select {
+    width: 90%;
+    padding: 10px;
+    margin: 8px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+}
+
+button {
+    padding: 12px;
+    margin: 8px;
+    border: none;
+    background: #2A9D8F;
+    color: white;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.card {
+    background: white;
+    margin: 15px auto;
+    padding: 20px;
+    width: 260px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    cursor: pointer;
+}
+
+.card:hover {
+    transform: scale(1.05);
+}
+
+#chatBox {
+    width: 90%;
+    height: 250px;
+    margin: auto;
+    background: white;
+    border-radius: 12px;
+    padding: 10px;
+    overflow-y: auto;
+}
+</style>
+</head>
+
+<body>
+
+<div id="login" class="tela">
+    <div class="box">
+        <h2>🐾 VetCare IA</h2>
+        <input id="email" placeholder="Gmail">
+        <input id="senha" type="password" placeholder="Senha">
+        <button onclick="cadastrar()">Cadastrar</button>
+        <button onclick="login()">Entrar</button>
+    </div>
+</div>
+
+<div id="home" class="tela">
+    <header>🐾 VetCare IA</header>
+    <div class="card" onclick="mostrar('chat')">💬 Atendimento</div>
+    <div class="card" onclick="mostrar('pets')">🐶 Meus Pets</div>
+    <div class="card" onclick="mostrar('historico')">📊 Histórico</div>
+    <div class="card" onclick="mostrar('agenda')">📅 Agendar</div>
+    <button onclick="sair()">Sair</button>
+</div>
+
+<div id="chat" class="tela">
+    <header>💬 Atendimento</header>
+
+    <select id="animal"></select><br>
+    <input type="file" id="foto"><br>
+
+    <div id="chatBox"></div>
+
+    <input id="msg" placeholder="Digite sua mensagem">
+    <button onclick="responder()">Enviar</button>
+
+    <button onclick="mostrar('home')">Voltar</button>
+</div>
+
+<div id="pets" class="tela">
+    <header>🐶 Meus Pets</header>
+
+    <input id="nomePet" placeholder="Nome do pet">
+    <select id="tipoPet">
+        <option>Cachorro</option>
+        <option>Gato</option>
+        <option>Ave</option>
+        <option>Cavalo</option>
+        <option>Coelho</option>
+        <option>Tartaruga</option>
+    </select>
+
+    <button onclick="salvarPet()">Salvar</button>
+
+    <div id="listaPets"></div>
+
+    <button onclick="mostrar('home')">Voltar</button>
+</div>
+
+<div id="historico" class="tela">
+    <header>📊 Histórico</header>
+    <div id="listaHistorico"></div>
+    <button onclick="mostrar('home')">Voltar</button>
+</div>
+
+<div id="agenda" class="tela">
+    <header>📅 Agendar</header>
+
+    <input type="date" id="data">
+    <input type="time" id="hora">
+
+    <button onclick="agendar()">Confirmar</button>
+
+    <button onclick="mostrar('home')">Voltar</button>
+</div>
+
+<script>
+// INÍCIO
+if(localStorage.getItem("logado")){
+    mostrar("home");
+} else {
+    mostrar("login");
+}
+
+// TELAS
+function mostrar(t){
+    document.querySelectorAll(".tela").forEach(x=>x.style.display="none");
+    document.getElementById(t).style.display="block";
+
+    if(t==="pets") listarPets();
+    if(t==="historico") listarHistorico();
+    if(t==="chat") carregarPets();
+}
+
+// LOGIN
+function cadastrar(){
+    localStorage.setItem("email", email.value);
+    localStorage.setItem("senha", senha.value);
+    alert("Cadastrado!");
+}
+
+function login(){
+    if(email.value===localStorage.getItem("email") &&
+       senha.value===localStorage.getItem("senha")){
+        localStorage.setItem("logado","1");
+        mostrar("home");
+    } else alert("Erro!");
+}
+
+function sair(){
+    localStorage.removeItem("logado");
+    mostrar("login");
+}
+
+// PETS
+function salvarPet(){
+    let pets = JSON.parse(localStorage.getItem("pets")||"[]");
+
+    if(!nomePet.value) return alert("Digite o nome do pet!");
+
+    pets.push({nome:nomePet.value, tipo:tipoPet.value});
+    localStorage.setItem("pets", JSON.stringify(pets));
+
+    nomePet.value = "";
+    listarPets();
+}
+
+function listarPets(){
+    let pets = JSON.parse(localStorage.getItem("pets")||"[]");
+    listaPets.innerHTML = pets.map(p=>`<p>${p.nome} (${p.tipo})</p>`).join("");
+}
+
+function carregarPets(){
+    let pets = JSON.parse(localStorage.getItem("pets")||"[]");
+    animal.innerHTML = pets.map(p=>`<option>${p.nome}</option>`).join("");
+}
+
+// HISTÓRICO
+function salvarHistorico(txt){
+    let h = JSON.parse(localStorage.getItem("hist")||"[]");
+    h.push(txt);
+    localStorage.setItem("hist", JSON.stringify(h));
+}
+
+function listarHistorico(){
+    let h = JSON.parse(localStorage.getItem("hist")||"[]");
+    listaHistorico.innerHTML = h.map(x=>`<p>${x}</p>`).join("");
+}
+
+// CHAT
+function responder(){
+    let texto = msg.value.toLowerCase();
+    if(!texto) return;
+
+    chatBox.innerHTML += `<p><b>Você:</b> ${texto}</p>`;
+
+    let resposta = "Pode me dar mais detalhes para te ajudar melhor?";
+
+    if(texto.includes("febre")){
+        resposta = "Se for febre leve, mantenha o animal hidratado. Se persistir ou estiver alta, procure um veterinário.";
+    }
+    else if(texto.includes("vomito")){
+        resposta = "Faça jejum de 6 a 12 horas, ofereça água aos poucos e depois dieta leve. Se continuar, procure um veterinário.";
+    }
+    else if(texto.includes("não come")){
+        resposta = "Observe por até 24h. Se continuar sem comer, procure atendimento.";
+    }
+    else if(texto.includes("convulsão")){
+        resposta = "Mantenha a calma. Proteja a cabeça do animal com algo macio, afaste objetos perigosos e reduza estímulos. Após a convulsão, leve ao veterinário o quanto antes.";
+    }
+
+    if(foto.files.length > 0){
+        resposta += " 📷 Foto recebida";
+    }
+
+    chatBox.innerHTML += `<p><b>Vet IA:</b> ${resposta}</p>`;
+
+    salvarHistorico(`Pergunta: ${texto} | Resposta: ${resposta}`);
+
+    msg.value="";
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+// AGENDA
+function agendar(){
+    if(!data.value || !hora.value){
+        return alert("Escolha data e hora!");
+    }
+    alert("Consulta marcada!");
+}
+</script>
+
+</body>
+</html>
